@@ -10,6 +10,13 @@ const DEFAULT_MINIMAX_CONTEXT_WINDOW = 200000;
 const DEFAULT_MINIMAX_MAX_TOKENS = 8192;
 export const MINIMAX_HOSTED_MODEL_REF = `minimax/${MINIMAX_HOSTED_MODEL_ID}`;
 
+// Z.ai configuration
+const DEFAULT_ZAI_BASE_URL = "https://api.z.ai/api/coding/paas/v4";
+export const ZAI_DEFAULT_MODEL_ID = "GLM-4.7";
+const DEFAULT_ZAI_CONTEXT_WINDOW = 128000;
+const DEFAULT_ZAI_MAX_TOKENS = 8192;
+export const ZAI_DEFAULT_MODEL_REF = `zai/${ZAI_DEFAULT_MODEL_ID}`;
+
 export async function writeOAuthCredentials(
   provider: OAuthProvider,
   creds: OAuthCredentials,
@@ -60,6 +67,19 @@ export async function setMinimaxApiKey(key: string, agentDir?: string) {
     credential: {
       type: "api_key",
       provider: "minimax",
+      key,
+    },
+    agentDir: agentDir ?? resolveDefaultAgentDir(),
+  });
+}
+
+export async function setZaiApiKey(key: string, agentDir?: string) {
+  // Write to the multi-agent path so gateway finds credentials on startup
+  upsertAuthProfile({
+    profileId: "zai:default",
+    credential: {
+      type: "api_key",
+      provider: "zai",
       key,
     },
     agentDir: agentDir ?? resolveDefaultAgentDir(),
@@ -258,6 +278,94 @@ export function applyMinimaxHostedConfig(
         model: {
           ...next.agents?.defaults?.model,
           primary: MINIMAX_HOSTED_MODEL_REF,
+        },
+      },
+    },
+  };
+}
+
+export function applyZaiProviderConfig(
+  cfg: ClawdbotConfig,
+  params?: { baseUrl?: string },
+): ClawdbotConfig {
+  const models = { ...cfg.agents?.defaults?.models };
+  models[ZAI_DEFAULT_MODEL_REF] = {
+    ...models[ZAI_DEFAULT_MODEL_REF],
+    alias: models[ZAI_DEFAULT_MODEL_REF]?.alias ?? "Z.ai",
+  };
+
+  const providers = { ...cfg.models?.providers };
+  const glm47Model: ModelDefinitionConfig = {
+    id: ZAI_DEFAULT_MODEL_ID,
+    name: "GLM-4.7",
+    reasoning: false,
+    input: ["text"],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: DEFAULT_ZAI_CONTEXT_WINDOW,
+    maxTokens: DEFAULT_ZAI_MAX_TOKENS,
+  };
+  const glm45AirModel: ModelDefinitionConfig = {
+    id: "GLM-4.5-air",
+    name: "GLM-4.5-air",
+    reasoning: false,
+    input: ["text"],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: DEFAULT_ZAI_CONTEXT_WINDOW,
+    maxTokens: DEFAULT_ZAI_MAX_TOKENS,
+  };
+  const existingProvider = providers.zai;
+  const existingModels = Array.isArray(existingProvider?.models)
+    ? existingProvider.models
+    : [];
+  const hasGlm47 = existingModels.some(
+    (model) => model.id === ZAI_DEFAULT_MODEL_ID,
+  );
+  const hasGlm45Air = existingModels.some(
+    (model) => model.id === "GLM-4.5-air",
+  );
+  const mergedModels = [
+    ...existingModels,
+    ...(hasGlm47 ? [] : [glm47Model]),
+    ...(hasGlm45Air ? [] : [glm45AirModel]),
+  ];
+  providers.zai = {
+    ...existingProvider,
+    baseUrl: params?.baseUrl?.trim() || DEFAULT_ZAI_BASE_URL,
+    apiKey: "zai",
+    api: "openai-completions",
+    models: mergedModels.length > 0 ? mergedModels : [glm47Model, glm45AirModel],
+  };
+
+  return {
+    ...cfg,
+    agents: {
+      ...cfg.agents,
+      defaults: {
+        ...cfg.agents?.defaults,
+        models,
+      },
+    },
+    models: {
+      mode: cfg.models?.mode ?? "merge",
+      providers,
+    },
+  };
+}
+
+export function applyZaiConfig(
+  cfg: ClawdbotConfig,
+  params?: { baseUrl?: string },
+): ClawdbotConfig {
+  const next = applyZaiProviderConfig(cfg, params);
+  return {
+    ...next,
+    agents: {
+      ...next.agents,
+      defaults: {
+        ...next.agents?.defaults,
+        model: {
+          ...next.agents?.defaults?.model,
+          primary: ZAI_DEFAULT_MODEL_REF,
         },
       },
     },

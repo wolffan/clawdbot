@@ -38,6 +38,8 @@ import {
   setAnthropicApiKey,
   setGeminiApiKey,
   setMinimaxApiKey,
+  setZaiApiKey,
+  applyZaiConfig,
 } from "./onboard-auth.js";
 import {
   applyWizardMetadata,
@@ -177,6 +179,20 @@ export async function runNonInteractiveOnboarding(
       mode: "api_key",
     });
     nextConfig = applyMinimaxHostedConfig(nextConfig);
+  } else if (authChoice === "zai-api-key") {
+    const key = opts.zaiApiKey?.trim();
+    if (!key) {
+      runtime.error("Missing --zai-api-key");
+      runtime.exit(1);
+      return;
+    }
+    await setZaiApiKey(key);
+    nextConfig = applyAuthProfileConfig(nextConfig, {
+      profileId: "zai:default",
+      provider: "zai",
+      mode: "api_key",
+    });
+    nextConfig = applyZaiConfig(nextConfig);
   } else if (authChoice === "claude-cli") {
     const store = ensureAuthProfileStore(undefined, {
       allowKeychainPrompt: false,
