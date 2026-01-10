@@ -298,9 +298,9 @@ export function applyZaiProviderConfig(
   const glm47Model: ModelDefinitionConfig = {
     id: ZAI_DEFAULT_MODEL_ID,
     name: "GLM-4.7",
-    reasoning: false,
+    reasoning: true,
     input: ["text"],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    cost: { input: 0.0000006, output: 0.0000022, cacheRead: 0, cacheWrite: 0 },
     contextWindow: DEFAULT_ZAI_CONTEXT_WINDOW,
     maxTokens: DEFAULT_ZAI_MAX_TOKENS,
   };
@@ -309,7 +309,7 @@ export function applyZaiProviderConfig(
     name: "GLM-4.5-air",
     reasoning: false,
     input: ["text"],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    cost: { input: 0.0000002, output: 0.0000011, cacheRead: 0, cacheWrite: 0 },
     contextWindow: DEFAULT_ZAI_CONTEXT_WINDOW,
     maxTokens: DEFAULT_ZAI_MAX_TOKENS,
   };
@@ -333,7 +333,8 @@ export function applyZaiProviderConfig(
     baseUrl: params?.baseUrl?.trim() || DEFAULT_ZAI_BASE_URL,
     apiKey: "zai",
     api: "openai-completions",
-    models: mergedModels.length > 0 ? mergedModels : [glm47Model, glm45AirModel],
+    models:
+      mergedModels.length > 0 ? mergedModels : [glm47Model, glm45AirModel],
   };
 
   return {

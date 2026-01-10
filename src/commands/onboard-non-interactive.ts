@@ -35,11 +35,11 @@ import {
   applyAuthProfileConfig,
   applyMinimaxConfig,
   applyMinimaxHostedConfig,
+  applyZaiConfig,
   setAnthropicApiKey,
   setGeminiApiKey,
   setMinimaxApiKey,
   setZaiApiKey,
-  applyZaiConfig,
 } from "./onboard-auth.js";
 import {
   applyWizardMetadata,
